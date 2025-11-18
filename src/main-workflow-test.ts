@@ -6,23 +6,26 @@ const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
 });
-const run = await mastra.getWorkflow("testWorkflow").createRunAsync();
+const run = await mastra.getWorkflow("guessWhoWorkflow").createRunAsync();
 
 const handleResume = async (workflowResult: WorkflowResult<any, any, any, any>, response: string) => {
     if (workflowResult.status !== "suspended") return workflowResult;
 
     return await run.resume({
         step: workflowResult.suspended[0],
-        resumeData: { approved: response.toLowerCase().trim() === "yes" },
+        resumeData: { userGuess: response.trim() },
     });
 };
 
-let result = await run.start({ inputData: { number: 1 } });
+let result = await run.start({});
 do {
+    if (result.status === "failed") {
+        console.log("Failed to start workflow:", result.error);
+        break;
+    }
     // console.log(result);
     const userResponse = await new Promise<string>((resolve) => {
-        rl.question(`Would you like to approve? `, (resp) => {
-            console.log(`You entered:${resp}`);
+        rl.question(`Enter your question or guess the figure: `, (resp) => {
             resolve(resp);
         });
     });
